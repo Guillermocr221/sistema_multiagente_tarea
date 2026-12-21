@@ -1,0 +1,11 @@
+# Archivos compilados
+*.class
+
+# Archivos que JADE genera al ejecutarse
+APDescription.txt
+MTPs-*.txt
+
+# Configuración de editores
+.idea/
+.vscode/
+*.iml

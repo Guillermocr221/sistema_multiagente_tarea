@@ -1,17 +1,18 @@
 package behaviours;
 
-import jade.core.behaviours.TickerBehaviour;
-import jade.core.Agent;
-import jade.lang.acl.ACLMessage;
 import jade.core.AID;
-import jade.domain.DFService;
-import jade.domain.FIPAException;
-import jade.domain.FIPAAgentManagement.DFAgentDescription;
-import jade.domain.FIPAAgentManagement.ServiceDescription;
+import jade.core.Agent;
+import jade.core.behaviours.TickerBehaviour;
+import jade.lang.acl.ACLMessage;
+import utilidades.PaginasAmarillas;
 
+import java.util.List;
 import java.util.Random;
 
+/** Genera eventos periódicos y los envía al guardia de la zona afectada. */
 public class SimuladorBehaviour extends TickerBehaviour {
+
+    private final Random random = new Random();
 
     public SimuladorBehaviour(Agent a, long period) {
         super(a, period);
@@ -19,41 +20,42 @@ public class SimuladorBehaviour extends TickerBehaviour {
 
     @Override
     public void onTick() {
+        // REQUEST = emergencia que exige respuesta, INFORM = aviso
+        switch (random.nextInt(4)) {
+            case 0:
+                enviarEvento(ACLMessage.REQUEST, "Cerca afectada en recinto T-Rex", "T-Rex");
+                break;
+            case 1:
+                enviarEvento(ACLMessage.INFORM, "Robo en tienda de souvenirs", "Tienda");
+                break;
+            case 2:
+                enviarEvento(ACLMessage.INFORM, "Persona sospechosa en zona infantil", "Infantil");
+                break;
+            default:
+                enviarEvento(ACLMessage.INFORM, "Todo normal en el parque.", null);
+                break;
+        }
+    }
+
+    private void enviarEvento(int performativa, String descripcion, String zona) {
         System.out.println("----------------------------------------------------------------");
-        System.out.println(getAgent().getLocalName() + " esta simulando evento");
-        Random rand = new Random();
-        int evento = rand.nextInt(4);
+        System.out.println("Evento: " + descripcion);
 
-        ACLMessage msg = new ACLMessage(evento == 0 ? ACLMessage.REQUEST : ACLMessage.INFORM);
-        switch(evento) {
-            case 0: msg.setContent("Cerca afectada en recinto T-Rex"); break;
-            case 1: msg.setContent("Robo en tienda de souvenirs"); break;
-            case 2: msg.setContent("Persona sospechosa cerca de zona infantil"); break;
-            default: msg.setContent("Todo normal en el parque."); break;
+        List<AID> guardias = PaginasAmarillas.buscar(myAgent, PaginasAmarillas.SEGURIDAD, zona);
+        if (guardias.isEmpty() && zona != null) {
+            // Nadie cubre esa zona: lo atiende cualquier otro guardia
+            guardias = PaginasAmarillas.buscar(myAgent, PaginasAmarillas.SEGURIDAD);
+        }
+        if (guardias.isEmpty()) {
+            System.out.println("! No hay guardias disponibles para atender el evento.");
+            return;
         }
 
-        // Buscar todos los guardias en DF (servicio "servicio-seguridad")
-        DFAgentDescription template = new DFAgentDescription();
-        ServiceDescription sd = new ServiceDescription();
-        sd.setType("servicio-seguridad");
-        template.addServices(sd);
-
-        try {
-            DFAgentDescription[] result = DFService.search(myAgent, template);
-
-            if (result.length > 0) {
-                for (DFAgentDescription agente : result) {
-                    AID guardia = agente.getName();
-                    msg.addReceiver(guardia);
-                    System.out.println(" * Evento enviado a " + guardia.getLocalName());
-                }
-                getAgent().send(msg);
-            } else {
-                System.out.println("⚠ No se encontraron guardias en DF para enviar el evento.");
-            }
-
-        } catch (FIPAException fe) {
-            fe.printStackTrace();
-        }
+        // Un solo guardia por evento, para no duplicar reportes
+        AID guardia = guardias.get(random.nextInt(guardias.size()));
+        ACLMessage msg = new ACLMessage(performativa);
+        msg.setContent(descripcion);
+        msg.addReceiver(guardia);
+        myAgent.send(msg);
     }
 }

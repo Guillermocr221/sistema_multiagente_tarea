@@ -1,48 +1,51 @@
-
 package behaviours;
-import jade.core.behaviours.CyclicBehaviour;
+
+import jade.core.AID;
 import jade.core.Agent;
+import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
-import jade.core.AID;
+import utilidades.PaginasAmarillas;
 
 import java.util.List;
 
-
+/** Recibe eventos y los reporta a los operadores centrales disponibles. */
 public class GuardiaBehaviour extends CyclicBehaviour {
-     private List<AID> operadoresCentrales;
 
-    public GuardiaBehaviour(Agent a,  List<AID> operadores) {
+    // Solo eventos: así no se reenvían los avisos de error de la plataforma
+    private static final MessageTemplate EVENTOS = MessageTemplate.or(
+            MessageTemplate.MatchPerformative(ACLMessage.REQUEST),
+            MessageTemplate.MatchPerformative(ACLMessage.INFORM));
+
+    public GuardiaBehaviour(Agent a) {
         super(a);
-        this.operadoresCentrales = operadores;
     }
 
     @Override
     public void action() {
-        ACLMessage msg = myAgent.receive();
-        
-        if (msg != null) {
-            String mensajeRecibido = msg.getContent();
-            System.out.println(myAgent.getLocalName() + 
-                " recibio (" + ACLMessage.getPerformative(msg.getPerformative()) + 
-                ") de " + msg.getSender().getLocalName() + 
-                ": " + mensajeRecibido);
-
-            // Mensaje para reenviar a operadores centrales
-            ACLMessage alert = new ACLMessage(msg.getPerformative());
-            alert.setContent("Guardia → " + mensajeRecibido);
-
-            for (AID operador : operadoresCentrales) {
-                alert.addReceiver(operador);
-            }
-            
-            myAgent.send(alert);
-            System.out.println(myAgent.getLocalName() + " envio reporte a operadores centrales.");
-            
-        } else {
-            block(); 
+        ACLMessage msg = myAgent.receive(EVENTOS);
+        if (msg == null) {
+            block();
+            return;
         }
+
+        String nombre = myAgent.getLocalName();
+        System.out.println(nombre + " recibio (" + ACLMessage.getPerformative(msg.getPerformative())
+                + ") de " + msg.getSender().getLocalName() + ": " + msg.getContent());
+
+        // Se busca en cada reporte para detectar operadores que entren o salgan del sistema
+        List<AID> operadores = PaginasAmarillas.buscar(myAgent, PaginasAmarillas.OPERACION_CENTRAL);
+        if (operadores.isEmpty()) {
+            System.out.println("! " + nombre + " no encontro operadores centrales para reportar.");
+            return;
+        }
+
+        ACLMessage reporte = new ACLMessage(msg.getPerformative());
+        reporte.setContent(msg.getContent());
+        for (AID operador : operadores) {
+            reporte.addReceiver(operador);
+        }
+        System.out.println(nombre + " envia reporte al operador central.");
+        myAgent.send(reporte);
     }
-
 }
-
