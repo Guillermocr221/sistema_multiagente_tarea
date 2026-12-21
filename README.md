@@ -2,7 +2,7 @@
 
 Simulación de la seguridad de un parque temático de dinosaurios, donde varios **agentes autónomos** se comunican entre sí para detectar incidentes, reportarlos y decidir cómo responder.
 
-Proyecto académico desarrollado en **Java** con **JADE**, un framework para construir sistemas multiagente.
+Proyecto académico del curso **Software Inteligente** de la **Universidad Nacional Mayor de San Marcos (UNMSM)**, desarrollado en **Java** con **JADE**, un framework para construir sistemas multiagente.
 
 ## ¿Cómo funciona?
 
@@ -12,6 +12,7 @@ Cada 5 segundos ocurre un evento aleatorio en el parque. La información pasa de
 flowchart LR
     S["🎲 Simulador<br/>genera eventos"] -->|evento| G["💂 Guardia<br/>recibe y reporta"]
     G -->|reporte| O["🖥️ Operador central<br/>decide la acción"]
+    O -.->|confirmación| G
 ```
 
 | Evento | Respuesta del operador central |
@@ -23,7 +24,7 @@ flowchart LR
 
 Cada guardia vigila una zona y atiende los incidentes que ocurren en ella. Si una zona se queda sin guardia, otro toma su lugar.
 
-Los agentes no están conectados de antemano: cada uno publica el servicio que ofrece en un directorio común (las "páginas amarillas" de JADE) y ahí encuentra a los demás. Gracias a eso se pueden sumar más guardias sin modificar el código.
+Los agentes no están conectados de antemano: cada uno publica el servicio que ofrece en un directorio común (las "páginas amarillas" de JADE) y ahí encuentra a los demás. Gracias a eso se pueden sumar más guardias sin modificar el código. Y si un operador central se cae, los guardias lo detectan y dejan de enviarle reportes hasta que vuelva.
 
 ## Ejemplo de ejecución
 
@@ -34,6 +35,7 @@ GuardiaRex envia reporte al operador central.
 OperadorCentral recibio reporte de GuardiaRex
 * Accion: Enviar equipo de seguridad y mantenimiento.
 * Incidentes atendidos: 1
+GuardiaRex recibio confirmacion de OperadorCentral: Enviar equipo de seguridad y mantenimiento.
 ```
 
 ## Conceptos aplicados
@@ -59,4 +61,4 @@ El valor entre paréntesis es la zona que vigila cada guardia. La opción `-gui`
 
 ## Autor
 
-Desarrollado por [Guillermocr221](https://github.com/Guillermocr221).
+**Guillermo Calle** · [GitHub](https://github.com/Guillermocr221)

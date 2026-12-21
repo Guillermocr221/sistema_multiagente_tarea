@@ -5,7 +5,7 @@ import jade.core.behaviours.CyclicBehaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 
-/** Decide la acción a tomar según el reporte recibido y lleva la cuenta de incidentes. */
+/** Decide la acción a tomar, la confirma al guardia y lleva la cuenta de incidentes. */
 public class OperadorCentralBehaviour extends CyclicBehaviour {
 
     private static final MessageTemplate REPORTES = MessageTemplate.or(
@@ -36,6 +36,11 @@ public class OperadorCentralBehaviour extends CyclicBehaviour {
             System.out.println("* Accion: " + accion);
             System.out.println("* Incidentes atendidos: " + incidentes);
         }
+
+        ACLMessage confirmacion = msg.createReply();
+        confirmacion.setPerformative(ACLMessage.CONFIRM);
+        confirmacion.setContent(accion == null ? "Sin novedades." : accion);
+        myAgent.send(confirmacion);
     }
 
     /** Devuelve la acción a tomar, o null si no hace falta ninguna. */

@@ -44,6 +44,17 @@ public class PaginasAmarillas {
         }
     }
 
+    /** Retira del directorio a un agente que se cayó sin darse de baja. */
+    public static void retirar(Agent solicitante, AID caido) {
+        DFAgentDescription dfd = new DFAgentDescription();
+        dfd.setName(caido);
+        try {
+            DFService.deregister(solicitante, dfd);
+        } catch (FIPAException fe) {
+            // Otro agente ya lo había retirado
+        }
+    }
+
     /** Busca los agentes que ofrecen un servicio. */
     public static List<AID> buscar(Agent agente, String tipo) {
         return buscar(agente, tipo, null);
